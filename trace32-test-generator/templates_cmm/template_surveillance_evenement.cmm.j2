@@ -1,0 +1,57 @@
+; ============================================================
+;  TEMPLATE : Surveillance d'evenement
+;  Scenario : {{ nom_scenario }}
+;  Cible    : {{ cible }}
+; ============================================================
+
+; --- Demarrage de la cible (simulateur logiciel, pas de JTAG) ---
+{{ commande_demarrage_cible }}
+
+PRINT "=== DEBUT {{ nom_scenario }} : surveillance d'evenement ==="
+
+Break.Set {{ fonction_a_surveiller }} /Program
+
+Go
+WAIT !STATE.RUN() {{ delai_maximum }}.S
+
+LOCAL &fonction_atteinte
+&fonction_atteinte=FALSE()
+IF !STATE.RUN()
+(
+  &fonction_atteinte=TRUE()
+)
+
+; Si le delai a expire sans que le point d'arret soit atteint, la cible
+; tourne encore : on l'arrete manuellement pour la laisser dans un etat propre.
+IF STATE.RUN()
+(
+  Break
+)
+
+; Le PRINT PASS:/FAIL: ci-dessous doit rester le tout dernier de ce
+; script : le pilote TRACE32 (execution/pilote_trace32.py) ne fait qu'un
+; seul get_message() apres l'execution, qui ne renvoie que la derniere
+; ligne imprimee.
+{% if doit_etre_atteinte %}
+IF &fonction_atteinte==TRUE()
+(
+  PRINT "PASS: {{ nom_scenario }} - fonction {{ fonction_a_surveiller }} atteinte dans le delai de {{ delai_maximum }}s"
+)
+ELSE
+(
+  PRINT "FAIL: {{ nom_scenario }} - fonction {{ fonction_a_surveiller }} NON atteinte dans le delai de {{ delai_maximum }}s"
+)
+{% else %}
+IF &fonction_atteinte==TRUE()
+(
+  PRINT "FAIL: {{ nom_scenario }} - fonction {{ fonction_a_surveiller }} atteinte alors qu'elle ne devait pas l'etre"
+)
+ELSE
+(
+  PRINT "PASS: {{ nom_scenario }} - fonction {{ fonction_a_surveiller }} non atteinte, comme attendu (delai de {{ delai_maximum }}s ecoule)"
+)
+{% endif %}
+
+Break.Delete {{ fonction_a_surveiller }}
+
+ENDDO

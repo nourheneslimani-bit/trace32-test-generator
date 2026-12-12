@@ -1,0 +1,63 @@
+; ============================================================
+;  TEMPLATE : Mesure de timing
+;  Scenario : TEST_TIMING_REPONSE_CAPTEUR
+;  Cible    : MPC5777
+; ============================================================
+
+; --- Demarrage de la cible (simulateur logiciel, pas de JTAG) ---
+SYStem.RESet
+SYStem.CPU MPC5777C
+SYStem.Up
+
+PRINT "=== DEBUT TEST_TIMING_REPONSE_CAPTEUR : mesure de timing ==="
+
+; Le PRINT PASS:/FAIL: (quelle que soit la branche empruntee ci-dessous)
+; doit rester le tout dernier de ce script : le pilote TRACE32
+; (execution/pilote_trace32.py) ne fait qu'un seul get_message() apres
+; l'execution, qui ne renvoie que la derniere ligne imprimee.
+Break.Set lire_capteur_pression /Program
+Break.Set publier_mesure_pression /Program
+
+Go
+WAIT !STATE.RUN() 30.S
+IF STATE.RUN()
+(
+  Break
+  PRINT "FAIL: TEST_TIMING_REPONSE_CAPTEUR - evenement de depart lire_capteur_pression jamais atteint"
+)
+ELSE
+(
+  LOCAL &instant_depart
+  &instant_depart=TIME.USec()
+
+  Go
+  WAIT !STATE.RUN() 30.S
+
+  IF STATE.RUN()
+  (
+    Break
+    PRINT "FAIL: TEST_TIMING_REPONSE_CAPTEUR - evenement d'arrivee publier_mesure_pression jamais atteint"
+  )
+  ELSE
+  (
+    LOCAL &instant_arrivee
+    &instant_arrivee=TIME.USec()
+
+    LOCAL &duree_mesuree_ms
+    &duree_mesuree_ms=(&instant_arrivee-&instant_depart)/1000.
+
+    IF &duree_mesuree_ms<=50
+    (
+      PRINT "PASS: TEST_TIMING_REPONSE_CAPTEUR - duree=&duree_mesuree_ms ms (max 50 ms)"
+    )
+    ELSE
+    (
+      PRINT "FAIL: TEST_TIMING_REPONSE_CAPTEUR - duree=&duree_mesuree_ms ms (max 50 ms)"
+    )
+  )
+)
+
+Break.Delete lire_capteur_pression
+Break.Delete publier_mesure_pression
+
+ENDDO

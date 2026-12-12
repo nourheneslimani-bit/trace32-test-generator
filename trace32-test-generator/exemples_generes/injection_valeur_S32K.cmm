@@ -1,0 +1,39 @@
+; ============================================================
+;  TEMPLATE : Injection de valeur
+;  Scenario : TEST_INJECTION_MODE_MAINTENANCE
+;  Cible    : S32K
+; ============================================================
+
+; --- Demarrage de la cible (simulateur logiciel, pas de JTAG) ---
+SYStem.RESet
+SYStem.CPU S32K144
+SYStem.Up
+
+PRINT "=== DEBUT TEST_INJECTION_MODE_MAINTENANCE : injection de valeur ==="
+
+Var.Set mode_systeme = 3
+PRINT "INFO: TEST_INJECTION_MODE_MAINTENANCE - mode_systeme force a 3"
+
+; Laisser la cible s'executer un court instant pour qu'elle reagisse
+; a la valeur injectee, puis l'arreter pour observer le resultat.
+Go
+WAIT 1.S
+Break
+
+LOCAL &valeur_observee
+&valeur_observee=Var.Value(etat_defaut)
+
+; Le PRINT PASS:/FAIL: doit rester le tout dernier de ce script : le
+; pilote TRACE32 (execution/pilote_trace32.py) ne fait qu'un seul
+; get_message() apres l'execution, qui ne renvoie que la derniere ligne
+; imprimee.
+IF &valeur_observee==1
+(
+  PRINT "PASS: TEST_INJECTION_MODE_MAINTENANCE - etat_defaut=&valeur_observee (attendu 1)"
+)
+ELSE
+(
+  PRINT "FAIL: TEST_INJECTION_MODE_MAINTENANCE - etat_defaut=&valeur_observee (attendu 1)"
+)
+
+ENDDO

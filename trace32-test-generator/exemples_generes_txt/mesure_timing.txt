@@ -1,0 +1,31 @@
+=== TEST : TEST_TIMING_REPONSE_CAPTEUR ===
+Type      : Mesure de timing
+Cible(s)  : S32K, MPC5777 (contenu independant du simulateur)
+
+Objectif :
+  Mesurer le temps ecoule entre "lire_capteur_pression" et
+  "publier_mesure_pression", et verifier qu'il ne depasse pas
+  50 ms.
+
+Parametres :
+  - evenement_depart  : lire_capteur_pression
+  - evenement_arrivee : publier_mesure_pression
+  - duree_max_ms       : 50
+
+Etapes du test :
+  1. Demarrer la cible.
+  2. Poser un point d'arret sur "lire_capteur_pression" et sur
+     "publier_mesure_pression".
+  3. Laisser le systeme s'executer jusqu'a "lire_capteur_pression",
+     relever l'instant de depart.
+  4. Laisser le systeme s'executer jusqu'a "publier_mesure_pression",
+     relever l'instant d'arrivee.
+  5. Calculer la duree ecoulee entre les deux instants.
+
+Critere de reussite :
+  PASS si duree_mesuree <= 50 ms.
+  FAIL si duree_mesuree > 50 ms, ou si l'un des deux
+  evenements n'est jamais atteint.
+
+=== FIN TEST_TIMING_REPONSE_CAPTEUR ===
+

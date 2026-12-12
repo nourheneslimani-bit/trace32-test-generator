@@ -1,0 +1,30 @@
+=== TEST : {{ nom_scenario }} ===
+Type      : Mesure de timing
+Cible(s)  : {{ cible }}
+
+Objectif :
+  Mesurer le temps ecoule entre "{{ evenement_depart }}" et
+  "{{ evenement_arrivee }}", et verifier qu'il ne depasse pas
+  {{ duree_max_ms }} ms.
+
+Parametres :
+  - evenement_depart  : {{ evenement_depart }}
+  - evenement_arrivee : {{ evenement_arrivee }}
+  - duree_max_ms       : {{ duree_max_ms }}
+
+Etapes du test :
+  1. Demarrer la cible.
+  2. Poser un point d'arret sur "{{ evenement_depart }}" et sur
+     "{{ evenement_arrivee }}".
+  3. Laisser le systeme s'executer jusqu'a "{{ evenement_depart }}",
+     relever l'instant de depart.
+  4. Laisser le systeme s'executer jusqu'a "{{ evenement_arrivee }}",
+     relever l'instant d'arrivee.
+  5. Calculer la duree ecoulee entre les deux instants.
+
+Critere de reussite :
+  PASS si duree_mesuree <= {{ duree_max_ms }} ms.
+  FAIL si duree_mesuree > {{ duree_max_ms }} ms, ou si l'un des deux
+  evenements n'est jamais atteint.
+
+=== FIN {{ nom_scenario }} ===

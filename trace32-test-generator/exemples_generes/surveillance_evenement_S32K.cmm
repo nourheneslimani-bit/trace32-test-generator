@@ -1,0 +1,48 @@
+; ============================================================
+;  TEMPLATE : Surveillance d'evenement
+;  Scenario : TEST_SURVEILLANCE_ALARME_CRITIQUE
+;  Cible    : S32K
+; ============================================================
+
+; --- Demarrage de la cible (simulateur logiciel, pas de JTAG) ---
+SYStem.RESet
+SYStem.CPU S32K144
+SYStem.Up
+
+PRINT "=== DEBUT TEST_SURVEILLANCE_ALARME_CRITIQUE : surveillance d'evenement ==="
+
+Break.Set gerer_alarme_critique /Program
+
+Go
+WAIT !STATE.RUN() 5.S
+
+LOCAL &fonction_atteinte
+&fonction_atteinte=FALSE()
+IF !STATE.RUN()
+(
+  &fonction_atteinte=TRUE()
+)
+
+; Si le delai a expire sans que le point d'arret soit atteint, la cible
+; tourne encore : on l'arrete manuellement pour la laisser dans un etat propre.
+IF STATE.RUN()
+(
+  Break
+)
+
+; Le PRINT PASS:/FAIL: ci-dessous doit rester le tout dernier de ce
+; script : le pilote TRACE32 (execution/pilote_trace32.py) ne fait qu'un
+; seul get_message() apres l'execution, qui ne renvoie que la derniere
+; ligne imprimee.
+IF &fonction_atteinte==TRUE()
+(
+  PRINT "PASS: TEST_SURVEILLANCE_ALARME_CRITIQUE - fonction gerer_alarme_critique atteinte dans le delai de 5s"
+)
+ELSE
+(
+  PRINT "FAIL: TEST_SURVEILLANCE_ALARME_CRITIQUE - fonction gerer_alarme_critique NON atteinte dans le delai de 5s"
+)
+
+Break.Delete gerer_alarme_critique
+
+ENDDO

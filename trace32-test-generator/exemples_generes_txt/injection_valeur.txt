@@ -1,0 +1,26 @@
+=== TEST : TEST_INJECTION_MODE_MAINTENANCE ===
+Type      : Injection de valeur
+Cible(s)  : S32K, MPC5777 (contenu independant du simulateur)
+
+Objectif :
+  Forcer la variable "mode_systeme" a la valeur 3,
+  laisser le systeme reagir, puis verifier que "etat_defaut"
+  atteint la valeur attendue.
+
+Parametres :
+  - nom_variable        : mode_systeme
+  - valeur_a_injecter   : 3
+  - variable_a_observer : etat_defaut
+  - valeur_attendue     : 1
+
+Etapes du test :
+  1. Demarrer la cible.
+  2. Forcer "mode_systeme" a 3.
+  3. Laisser le systeme s'executer environ 1 seconde, puis l'arreter.
+  4. Lire la valeur de "etat_defaut".
+
+Critere de reussite :
+  PASS si "etat_defaut" == 1
+  FAIL sinon.
+
+=== FIN TEST_INJECTION_MODE_MAINTENANCE ===

@@ -1,0 +1,55 @@
+# ============================================================
+#  TEMPLATE : Surveillance d'evenement (Renode)
+#  Scenario : {{ nom_scenario }}
+#  Cible    : {{ cible }}
+# ============================================================
+#
+# NOTE (test reel, voir rapport §12) : "cpu AddHook" et
+# "sysbus AddWatchpointHook" declenchent tous deux sur des acces emis par
+# un CPU simule executant du code reel — jamais sur une ecriture emise
+# directement par le Monitor ("sysbus WriteDoubleWord", utilisee ici pour
+# injecter une valeur de test en l'absence de firmware/.elf charge, voir
+# plus bas). Aucun hook ne convient donc dans ce contexte : la detection
+# se fait par comparaison de la valeur du registre AVANT/APRES le delai
+# d'observation, en Python (persistant entre commandes "python" separees,
+# necessaire car "python "..."" ne peut pas s'etendre sur plusieurs
+# lignes physiques).
+#
+# fonction_a_surveiller est resolu en adresse reelle (registres
+# cible_mpc5777.py / cible_s32k.py) si son nom correspond a un registre
+# connu de la cible ; sinon la valeur saisie est utilisee telle quelle.
+#
+# Aucune plateforme (.repl) chargee par defaut : une simple region memoire
+# est mappee pour que les acces sysbus soient effectifs (par defaut, une
+# machine vide rejette silencieusement toute lecture/ecriture — confirme
+# par test reel), sans modeliser fidelement les peripheriques S32K/MPC5777
+# (action future, voir rapport).
+{% if cible == "S32K" %}
+mach create "{{ cible }}"
+machine LoadPlatformDescriptionFromString "ram: Memory.MappedMemory @ sysbus 0x400FF000 { size: 0x1000 }"
+{% elif cible == "MPC5777" %}
+mach create "{{ cible }}"
+machine LoadPlatformDescriptionFromString "ram: Memory.MappedMemory @ sysbus 0xC3F90000 { size: 0x10000 }"
+{% else %}
+mach create "{{ cible }}"
+{% endif %}
+
+log "=== DEBUT {{ nom_scenario }} : surveillance d'evenement ==="
+
+python "valeur_avant = self.Machine['sysbus'].ReadDoubleWord({{ fonction_a_surveiller }})"
+
+start
+sleep {{ delai_maximum }}
+
+python "valeur_apres = self.Machine['sysbus'].ReadDoubleWord({{ fonction_a_surveiller }})"
+python "fonction_atteinte = (valeur_apres != valeur_avant)"
+
+{% if doit_etre_atteinte %}
+python "if fonction_atteinte: print('PASS: {{ nom_scenario }} - fonction {{ fonction_a_surveiller }} atteinte dans le delai de {{ delai_maximum }}s (avant=' + str(valeur_avant) + ' apres=' + str(valeur_apres) + ')')"
+python "if not fonction_atteinte: print('FAIL: {{ nom_scenario }} - fonction {{ fonction_a_surveiller }} NON atteinte dans le delai de {{ delai_maximum }}s')"
+{% else %}
+python "if fonction_atteinte: print('FAIL: {{ nom_scenario }} - fonction {{ fonction_a_surveiller }} atteinte alors qu elle ne devait pas l etre')"
+python "if not fonction_atteinte: print('PASS: {{ nom_scenario }} - fonction {{ fonction_a_surveiller }} non atteinte, comme attendu (delai de {{ delai_maximum }}s ecoule)')"
+{% endif %}
+
+log "=== FIN {{ nom_scenario }} ==="

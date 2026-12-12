@@ -1,0 +1,28 @@
+=== TEST : {{ nom_scenario }} ===
+Type      : Surveillance d'evenement
+Cible(s)  : {{ cible }}
+
+Objectif :
+  Verifier que la fonction "{{ fonction_a_surveiller }}" est {% if doit_etre_atteinte %}bien atteinte{% else %}bien evitee{% endif %} dans un delai maximum de {{ delai_maximum }} seconde(s).
+
+Parametres :
+  - fonction_a_surveiller : {{ fonction_a_surveiller }}
+  - doit_etre_atteinte    : {{ doit_etre_atteinte }}
+  - delai_maximum (s)     : {{ delai_maximum }}
+
+Etapes du test :
+  1. Demarrer la cible.
+  2. Poser un point d'arret sur "{{ fonction_a_surveiller }}".
+  3. Laisser le systeme s'executer jusqu'a atteindre ce point d'arret,
+     ou jusqu'a expiration du delai de {{ delai_maximum }} seconde(s).
+  4. Constater si le point d'arret a ete atteint ou non.
+
+Critere de reussite :
+{% if doit_etre_atteinte %}
+  PASS si "{{ fonction_a_surveiller }}" est atteinte avant expiration du delai.
+  FAIL sinon.
+{% else %}
+  PASS si "{{ fonction_a_surveiller }}" n'est PAS atteinte avant expiration du delai.
+  FAIL si elle est atteinte.
+{% endif %}
+=== FIN {{ nom_scenario }} ===

@@ -1,0 +1,33 @@
+=== TEST : TEST_LIMITES_TEMPERATURE_MOTEUR ===
+Type      : Test de valeurs limites
+Cible(s)  : S32K, MPC5777 (contenu independant du simulateur)
+
+Objectif :
+  Injecter successivement chaque valeur de la liste dans
+  "temperature_moteur" et verifier, pour chacune, le comportement attendu.
+
+Parametres :
+  - nom_variable : temperature_moteur
+  - nombre de valeurs testees : 5
+
+Etapes du test :
+  1. Demarrer la cible.
+  2. Pour chaque valeur de la liste ci-dessous (dans l'ordre) :
+     a. Forcer "temperature_moteur" a cette valeur.
+     b. Laisser le systeme s'executer environ 0,5 seconde, puis l'arreter.
+     c. Lire le comportement observe et le comparer au comportement attendu.
+
+Valeurs testees et comportement attendu :
+  1. temperature_moteur = -40  ->  comportement attendu : valeur_min_ok
+  2. temperature_moteur = 0  ->  comportement attendu : valeur_min_ok
+  3. temperature_moteur = 125  ->  comportement attendu : valeur_max_ok
+  4. temperature_moteur = 150  ->  comportement attendu : seuil_alarme
+  5. temperature_moteur = 255  ->  comportement attendu : valeur_invalide_rejetee
+
+Critere de reussite :
+  PASS pour une valeur si le comportement observe correspond au
+  comportement attendu pour cette valeur.
+  Le scenario est globalement PASS si toutes les valeurs sont en PASS,
+  FAIL des qu'une valeur ne correspond pas.
+
+=== FIN TEST_LIMITES_TEMPERATURE_MOTEUR ===

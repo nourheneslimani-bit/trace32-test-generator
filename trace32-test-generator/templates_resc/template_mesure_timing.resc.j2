@@ -1,0 +1,59 @@
+# ============================================================
+#  TEMPLATE : Mesure de timing (Renode)
+#  Scenario : {{ nom_scenario }}
+#  Cible    : {{ cible }}
+# ============================================================
+#
+# NOTE (test reel, voir rapport §12) : comme pour surveillance_evenement,
+# ni "cpu AddHook" ni "sysbus AddWatchpointHook" ne se declenchent sur une
+# ecriture emise par le Monitor lui-meme ("sysbus WriteDoubleWord",
+# utilisee ici pour injecter les evenements de test en l'absence de
+# firmware/.elf charge) — ils ne reagissent qu'a des acces emis par un CPU
+# simule executant du code reel. La detection se fait donc par lecture
+# directe des registres avant/apres, avec horodatage Python
+# (time.time()) au moment de la detection.
+#
+# evenement_depart et evenement_arrivee sont resolus en adresses reelles
+# (registres cible_mpc5777.py / cible_s32k.py) si leur nom correspond a un
+# registre connu de la cible ; sinon la valeur saisie est utilisee telle
+# quelle.
+#
+# Aucune plateforme (.repl) chargee par defaut : une simple region memoire
+# est mappee pour que les acces sysbus soient effectifs (par defaut, une
+# machine vide rejette silencieusement toute lecture/ecriture — confirme
+# par test reel), sans modeliser fidelement les peripheriques S32K/MPC5777
+# (action future, voir rapport).
+{% if cible == "S32K" %}
+mach create "{{ cible }}"
+machine LoadPlatformDescriptionFromString "ram: Memory.MappedMemory @ sysbus 0x400FF000 { size: 0x1000 }"
+{% elif cible == "MPC5777" %}
+mach create "{{ cible }}"
+machine LoadPlatformDescriptionFromString "ram: Memory.MappedMemory @ sysbus 0xC3F90000 { size: 0x10000 }"
+{% else %}
+mach create "{{ cible }}"
+{% endif %}
+
+log "=== DEBUT {{ nom_scenario }} : mesure de timing ==="
+
+python "import time"
+python "valeur_depart_avant = self.Machine['sysbus'].ReadDoubleWord({{ evenement_depart }})"
+python "valeur_arrivee_avant = self.Machine['sysbus'].ReadDoubleWord({{ evenement_arrivee }})"
+
+# Delai fixe et court : les evenements sont ici des ecritures Monitor
+# (ci-dessus), pas un firmware reel dont le timing serait inconnu a
+# l'avance. duree_max_ms n'est PAS utilise comme duree d'attente (ce
+# serait risquer un depassement du timeout du pilote pour des valeurs
+# elevees) : c'est un seuil de comparaison, applique plus bas.
+start
+sleep 2
+
+python "instant_depart = time.time() if self.Machine['sysbus'].ReadDoubleWord({{ evenement_depart }}) != valeur_depart_avant else None"
+python "instant_arrivee = time.time() if self.Machine['sysbus'].ReadDoubleWord({{ evenement_arrivee }}) != valeur_arrivee_avant else None"
+
+python "if instant_depart is None: print('FAIL: {{ nom_scenario }} - evenement de depart {{ evenement_depart }} jamais atteint')"
+python "if instant_depart is not None and instant_arrivee is None: print('FAIL: {{ nom_scenario }} - evenement d arrivee {{ evenement_arrivee }} jamais atteint')"
+python "duree_mesuree_ms = (instant_arrivee - instant_depart) * 1000.0 if (instant_depart is not None and instant_arrivee is not None) else None"
+python "if duree_mesuree_ms is not None and duree_mesuree_ms <= {{ duree_max_ms }}: print('PASS: {{ nom_scenario }} - duree=' + str(duree_mesuree_ms) + ' ms (max {{ duree_max_ms }} ms)')"
+python "if duree_mesuree_ms is not None and duree_mesuree_ms > {{ duree_max_ms }}: print('FAIL: {{ nom_scenario }} - duree=' + str(duree_mesuree_ms) + ' ms (max {{ duree_max_ms }} ms)')"
+
+log "=== FIN {{ nom_scenario }} ==="

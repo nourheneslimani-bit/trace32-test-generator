@@ -1,0 +1,54 @@
+# ============================================================
+#  TEMPLATE : Test de valeurs limites (Renode)
+#  Scenario : {{ nom_scenario }}
+#  Cible    : {{ cible }}
+# ============================================================
+#
+# NOTE : contrairement au template PRACTICE equivalent (boucle WHILE
+# executee au runtime sur la cible), le Monitor Renode ne propose pas de
+# boucle native dans un script .resc : la boucle est ici depliee a la
+# GENERATION (une fois par valeur), pas a l'execution.
+#
+# PASS/FAIL evalue via "python" en une seule ligne par branche : le
+# Monitor Renode ne peut pas tokeniser un "python "..."" dont le contenu
+# s'etend sur plusieurs lignes physiques (confirme par test reel — voir
+# rapport §12, cause du timeout). La valeur lue est accedee directement via
+# "self.Machine['sysbus'].ReadDoubleWord(...)" plutot que par une variable
+# Monitor "$var" : cette derniere n'est PAS substituee a l'interieur d'une
+# chaine "python "..."" (confirme par test reel egalement, §12).
+#
+# nom_variable est resolu en adresse reelle si son nom correspond a un
+# registre connu de la cible (cible_mpc5777.py / cible_s32k.py), sinon la
+# valeur saisie est utilisee telle quelle.
+#
+# Aucune plateforme (.repl) chargee par defaut : une simple region memoire
+# est mappee pour que les acces sysbus soient effectifs (par defaut, une
+# machine vide rejette silencieusement toute lecture/ecriture — confirme
+# par test reel), sans modeliser fidelement les peripheriques S32K/MPC5777
+# (action future, voir rapport).
+{% if cible == "S32K" %}
+mach create "{{ cible }}"
+machine LoadPlatformDescriptionFromString "ram: Memory.MappedMemory @ sysbus 0x400FF000 { size: 0x1000 }"
+{% elif cible == "MPC5777" %}
+mach create "{{ cible }}"
+machine LoadPlatformDescriptionFromString "ram: Memory.MappedMemory @ sysbus 0xC3F90000 { size: 0x10000 }"
+{% else %}
+mach create "{{ cible }}"
+{% endif %}
+
+log "=== DEBUT {{ nom_scenario }} : test de valeurs limites ==="
+
+{% for valeur in liste_valeurs_limites %}
+# --- Valeur {{ loop.index }}/{{ liste_valeurs_limites|length }} : {{ nom_variable }} = {{ valeur }} ---
+sysbus WriteDoubleWord {{ nom_variable }} {{ valeur }}
+{% if loop.first %}
+start
+{% endif %}
+sleep 0.5
+
+python "comportement_observe_{{ loop.index0 }} = self.Machine['sysbus'].ReadDoubleWord({{ nom_variable }})"
+python "if str(comportement_observe_{{ loop.index0 }}) == '{{ comportement_attendu[loop.index0] }}': print('PASS: {{ nom_scenario }} - {{ nom_variable }}={{ valeur }} -> comportement=' + str(comportement_observe_{{ loop.index0 }}))"
+python "if str(comportement_observe_{{ loop.index0 }}) != '{{ comportement_attendu[loop.index0] }}': print('FAIL: {{ nom_scenario }} - {{ nom_variable }}={{ valeur }} -> attendu={{ comportement_attendu[loop.index0] }} obtenu=' + str(comportement_observe_{{ loop.index0 }}))"
+{% endfor %}
+
+log "=== FIN {{ nom_scenario }} ==="

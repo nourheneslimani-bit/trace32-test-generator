@@ -1,0 +1,37 @@
+; ============================================================
+;  TEMPLATE : Injection de valeur
+;  Scenario : {{ nom_scenario }}
+;  Cible    : {{ cible }}
+; ============================================================
+
+; --- Demarrage de la cible (simulateur logiciel, pas de JTAG) ---
+{{ commande_demarrage_cible }}
+
+PRINT "=== DEBUT {{ nom_scenario }} : injection de valeur ==="
+
+Var.Set {{ nom_variable }} = {{ valeur_a_injecter }}
+PRINT "INFO: {{ nom_scenario }} - {{ nom_variable }} force a {{ valeur_a_injecter }}"
+
+; Laisser la cible s'executer un court instant pour qu'elle reagisse
+; a la valeur injectee, puis l'arreter pour observer le resultat.
+Go
+WAIT 1.S
+Break
+
+LOCAL &valeur_observee
+&valeur_observee=Var.Value({{ variable_a_observer }})
+
+; Le PRINT PASS:/FAIL: doit rester le tout dernier de ce script : le
+; pilote TRACE32 (execution/pilote_trace32.py) ne fait qu'un seul
+; get_message() apres l'execution, qui ne renvoie que la derniere ligne
+; imprimee.
+IF &valeur_observee=={{ valeur_attendue }}
+(
+  PRINT "PASS: {{ nom_scenario }} - {{ variable_a_observer }}=&valeur_observee (attendu {{ valeur_attendue }})"
+)
+ELSE
+(
+  PRINT "FAIL: {{ nom_scenario }} - {{ variable_a_observer }}=&valeur_observee (attendu {{ valeur_attendue }})"
+)
+
+ENDDO

@@ -1,0 +1,50 @@
+# ============================================================
+#  TEMPLATE : Injection de valeur (Renode)
+#  Scenario : {{ nom_scenario }}
+#  Cible    : {{ cible }}
+# ============================================================
+#
+# NOTE : contrairement au format PRACTICE (.cmm), le Monitor Renode ne
+# propose pas de IF/ELSE natif dans un script .resc ; la comparaison
+# PASS/FAIL est donc evaluee via la commande "python" du Monitor — en une
+# seule ligne par branche (if.../if not...), le Monitor Renode etant
+# incapable de tokeniser un "python "..."" dont le contenu s'etend sur
+# plusieurs lignes physiques (confirme par test reel, voir rapport §12).
+# La valeur lue est accedee directement via
+# "self.Machine['sysbus'].ReadDoubleWord(...)" plutot que par une variable
+# Monitor "$var" : cette derniere n'est PAS substituee a l'interieur d'une
+# chaine "python "...""  (confirme par test reel egalement, §12).
+#
+# nom_variable et variable_a_observer sont resolus en adresses reelles
+# (registres cible_mpc5777.py / cible_s32k.py) si leur nom correspond a un
+# registre connu de la cible ; sinon la valeur saisie est utilisee telle
+# quelle (doit alors deja etre une adresse).
+#
+# Aucune plateforme (.repl) chargee par defaut : une simple region memoire
+# est mappee pour que les acces sysbus soient effectifs (par defaut, une
+# machine vide rejette silencieusement toute lecture/ecriture — confirme
+# par test reel), sans modeliser fidelement les peripheriques S32K/MPC5777
+# (action future, voir rapport).
+{% if cible == "S32K" %}
+mach create "{{ cible }}"
+machine LoadPlatformDescriptionFromString "ram: Memory.MappedMemory @ sysbus 0x400FF000 { size: 0x1000 }"
+{% elif cible == "MPC5777" %}
+mach create "{{ cible }}"
+machine LoadPlatformDescriptionFromString "ram: Memory.MappedMemory @ sysbus 0xC3F90000 { size: 0x10000 }"
+{% else %}
+mach create "{{ cible }}"
+{% endif %}
+
+log "=== DEBUT {{ nom_scenario }} : injection de valeur ==="
+
+sysbus WriteDoubleWord {{ nom_variable }} {{ valeur_a_injecter }}
+log "INFO: {{ nom_scenario }} - {{ nom_variable }} force a {{ valeur_a_injecter }}"
+
+start
+sleep 1
+
+python "valeur_observee = self.Machine['sysbus'].ReadDoubleWord({{ variable_a_observer }})"
+python "if valeur_observee == {{ valeur_attendue }}: print('PASS: {{ nom_scenario }} - {{ variable_a_observer }}=' + str(valeur_observee) + ' (attendu {{ valeur_attendue }})')"
+python "if valeur_observee != {{ valeur_attendue }}: print('FAIL: {{ nom_scenario }} - {{ variable_a_observer }}=' + str(valeur_observee) + ' (attendu {{ valeur_attendue }})')"
+
+log "=== FIN {{ nom_scenario }} ==="

@@ -1,0 +1,26 @@
+=== TEST : {{ nom_scenario }} ===
+Type      : Injection de valeur
+Cible(s)  : {{ cible }}
+
+Objectif :
+  Forcer la variable "{{ nom_variable }}" a la valeur {{ valeur_a_injecter }},
+  laisser le systeme reagir, puis verifier que "{{ variable_a_observer }}"
+  atteint la valeur attendue.
+
+Parametres :
+  - nom_variable        : {{ nom_variable }}
+  - valeur_a_injecter   : {{ valeur_a_injecter }}
+  - variable_a_observer : {{ variable_a_observer }}
+  - valeur_attendue     : {{ valeur_attendue }}
+
+Etapes du test :
+  1. Demarrer la cible.
+  2. Forcer "{{ nom_variable }}" a {{ valeur_a_injecter }}.
+  3. Laisser le systeme s'executer environ 1 seconde, puis l'arreter.
+  4. Lire la valeur de "{{ variable_a_observer }}".
+
+Critere de reussite :
+  PASS si "{{ variable_a_observer }}" == {{ valeur_attendue }}
+  FAIL sinon.
+
+=== FIN {{ nom_scenario }} ===

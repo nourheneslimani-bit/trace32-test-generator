@@ -1,0 +1,31 @@
+=== TEST : {{ nom_scenario }} ===
+Type      : Test de valeurs limites
+Cible(s)  : {{ cible }}
+
+Objectif :
+  Injecter successivement chaque valeur de la liste dans
+  "{{ nom_variable }}" et verifier, pour chacune, le comportement attendu.
+
+Parametres :
+  - nom_variable : {{ nom_variable }}
+  - nombre de valeurs testees : {{ liste_valeurs_limites|length }}
+
+Etapes du test :
+  1. Demarrer la cible.
+  2. Pour chaque valeur de la liste ci-dessous (dans l'ordre) :
+     a. Forcer "{{ nom_variable }}" a cette valeur.
+     b. Laisser le systeme s'executer environ 0,5 seconde, puis l'arreter.
+     c. Lire le comportement observe et le comparer au comportement attendu.
+
+Valeurs testees et comportement attendu :
+{% for valeur in liste_valeurs_limites %}
+  {{ loop.index }}. {{ nom_variable }} = {{ valeur }}  ->  comportement attendu : {{ comportement_attendu[loop.index0] }}
+{% endfor %}
+
+Critere de reussite :
+  PASS pour une valeur si le comportement observe correspond au
+  comportement attendu pour cette valeur.
+  Le scenario est globalement PASS si toutes les valeurs sont en PASS,
+  FAIL des qu'une valeur ne correspond pas.
+
+=== FIN {{ nom_scenario }} ===

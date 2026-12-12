@@ -1,0 +1,83 @@
+; ============================================================
+;  TEMPLATE : Test de valeurs limites
+;  Scenario : TEST_LIMITES_TEMPERATURE_MOTEUR
+;  Cible    : MPC5777
+; ============================================================
+
+; --- Demarrage de la cible (simulateur logiciel, pas de JTAG) ---
+SYStem.RESet
+SYStem.CPU MPC5777C
+SYStem.Up
+
+PRINT "=== DEBUT TEST_LIMITES_TEMPERATURE_MOTEUR : test de valeurs limites ==="
+
+; Les listes de valeurs a injecter et de comportements attendus sont
+; materialisees en tableaux locaux PRACTICE, puis parcourues par une
+; seule boucle WHILE (le code de test n'est pas duplique par valeur).
+LOCAL &nb_valeurs
+&nb_valeurs=5
+
+LOCAL &valeurs[5]
+LOCAL &comportements[5]
+
+&valeurs[0]="-40"
+&valeurs[1]="0"
+&valeurs[2]="125"
+&valeurs[3]="150"
+&valeurs[4]="255"
+&comportements[0]="valeur_min_ok"
+&comportements[1]="valeur_min_ok"
+&comportements[2]="valeur_max_ok"
+&comportements[3]="seuil_alarme"
+&comportements[4]="valeur_invalide_rejetee"
+
+LOCAL &index
+&index=0
+
+; Comptage des echecs : la boucle imprime un PASS:/FAIL: par valeur (utile
+; en observant la console TRACE32), mais le pilote TRACE32
+; (execution/pilote_trace32.py) ne fait qu'un seul get_message() apres
+; l'execution, donc ne peut lire que la toute derniere ligne imprimee.
+; Un PASS:/FAIL: agrege est donc imprime apres la boucle, forcement en
+; dernier.
+LOCAL &nb_echecs
+&nb_echecs=0
+
+WHILE &index<&nb_valeurs
+(
+  LOCAL &valeur_courante
+  LOCAL &comportement_prevu
+  &valeur_courante=&valeurs[&index]
+  &comportement_prevu=&comportements[&index]
+
+  Var.Set temperature_moteur = &valeur_courante
+  Go
+  WAIT 0.5.S
+  Break
+
+  LOCAL &comportement_observe
+  &comportement_observe=Var.Value(temperature_moteur)
+
+  IF "&comportement_observe"=="&comportement_prevu"
+  (
+    PRINT "PASS: TEST_LIMITES_TEMPERATURE_MOTEUR - temperature_moteur=&valeur_courante -> comportement=&comportement_observe"
+  )
+  ELSE
+  (
+    PRINT "FAIL: TEST_LIMITES_TEMPERATURE_MOTEUR - temperature_moteur=&valeur_courante -> attendu=&comportement_prevu obtenu=&comportement_observe"
+    &nb_echecs=&nb_echecs+1
+  )
+
+  &index=&index+1
+)
+
+IF &nb_echecs==0
+(
+  PRINT "PASS: TEST_LIMITES_TEMPERATURE_MOTEUR - &nb_valeurs valeur(s) testee(s), toutes conformes"
+)
+ELSE
+(
+  PRINT "FAIL: TEST_LIMITES_TEMPERATURE_MOTEUR - &nb_echecs/&nb_valeurs valeur(s) non conforme(s)"
+)
+
+ENDDO

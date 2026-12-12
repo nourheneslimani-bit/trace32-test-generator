@@ -1,0 +1,61 @@
+; ============================================================
+;  TEMPLATE : Mesure de timing
+;  Scenario : {{ nom_scenario }}
+;  Cible    : {{ cible }}
+; ============================================================
+
+; --- Demarrage de la cible (simulateur logiciel, pas de JTAG) ---
+{{ commande_demarrage_cible }}
+
+PRINT "=== DEBUT {{ nom_scenario }} : mesure de timing ==="
+
+; Le PRINT PASS:/FAIL: (quelle que soit la branche empruntee ci-dessous)
+; doit rester le tout dernier de ce script : le pilote TRACE32
+; (execution/pilote_trace32.py) ne fait qu'un seul get_message() apres
+; l'execution, qui ne renvoie que la derniere ligne imprimee.
+Break.Set {{ evenement_depart }} /Program
+Break.Set {{ evenement_arrivee }} /Program
+
+Go
+WAIT !STATE.RUN() 30.S
+IF STATE.RUN()
+(
+  Break
+  PRINT "FAIL: {{ nom_scenario }} - evenement de depart {{ evenement_depart }} jamais atteint"
+)
+ELSE
+(
+  LOCAL &instant_depart
+  &instant_depart=TIME.USec()
+
+  Go
+  WAIT !STATE.RUN() 30.S
+
+  IF STATE.RUN()
+  (
+    Break
+    PRINT "FAIL: {{ nom_scenario }} - evenement d'arrivee {{ evenement_arrivee }} jamais atteint"
+  )
+  ELSE
+  (
+    LOCAL &instant_arrivee
+    &instant_arrivee=TIME.USec()
+
+    LOCAL &duree_mesuree_ms
+    &duree_mesuree_ms=(&instant_arrivee-&instant_depart)/1000.
+
+    IF &duree_mesuree_ms<={{ duree_max_ms }}
+    (
+      PRINT "PASS: {{ nom_scenario }} - duree=&duree_mesuree_ms ms (max {{ duree_max_ms }} ms)"
+    )
+    ELSE
+    (
+      PRINT "FAIL: {{ nom_scenario }} - duree=&duree_mesuree_ms ms (max {{ duree_max_ms }} ms)"
+    )
+  )
+)
+
+Break.Delete {{ evenement_depart }}
+Break.Delete {{ evenement_arrivee }}
+
+ENDDO

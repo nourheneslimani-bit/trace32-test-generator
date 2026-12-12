@@ -1,0 +1,23 @@
+=== TEST : TEST_SURVEILLANCE_ALARME_CRITIQUE ===
+Type      : Surveillance d'evenement
+Cible(s)  : S32K, MPC5777 (contenu independant du simulateur)
+
+Objectif :
+  Verifier que la fonction "gerer_alarme_critique" est bien atteinte dans un delai maximum de 5 seconde(s).
+
+Parametres :
+  - fonction_a_surveiller : gerer_alarme_critique
+  - doit_etre_atteinte    : True
+  - delai_maximum (s)     : 5
+
+Etapes du test :
+  1. Demarrer la cible.
+  2. Poser un point d'arret sur "gerer_alarme_critique".
+  3. Laisser le systeme s'executer jusqu'a atteindre ce point d'arret,
+     ou jusqu'a expiration du delai de 5 seconde(s).
+  4. Constater si le point d'arret a ete atteint ou non.
+
+Critere de reussite :
+  PASS si "gerer_alarme_critique" est atteinte avant expiration du delai.
+  FAIL sinon.
+=== FIN TEST_SURVEILLANCE_ALARME_CRITIQUE ===
